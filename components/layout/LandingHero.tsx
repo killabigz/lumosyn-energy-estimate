@@ -1,10 +1,14 @@
-import Image from "next/image";
 import { ArrowRight, BatteryCharging, CheckCircle2 } from "lucide-react";
+import { HeroGallery } from "@/components/layout/HeroGallery";
 import { ButtonLink } from "@/components/ui/PrimaryButton";
+import { getReservationBattery } from "@/lib/reservations/config";
 
 type LandingHeroProps = {
   estimateHref?: string;
 };
+
+// The real 24V photos, shared with the reserve page.
+const heroImages = getReservationBattery("24v")?.images ?? [];
 
 const proofPoints = [
   "Built and tested in Jamaica",
@@ -61,21 +65,9 @@ export function LandingHero({ estimateHref = "/estimate" }: LandingHeroProps) {
           </ul>
         </div>
 
-        <figure className="motion-fade-up motion-delay-1">
-          <div className="relative aspect-[2/1] overflow-hidden rounded-card border border-border/80 bg-black shadow-glow">
-            <Image
-              alt="The Lumosyn 24V home battery, built in Jamaica"
-              className="object-cover"
-              fill
-              priority
-              sizes="(min-width: 1024px) 600px, 100vw"
-              src="/products/lumosyn-24v-front.jpg"
-            />
-          </div>
-          <figcaption className="mt-3 text-sm text-secondary">
-            Our 24V home battery. A real photo, not a stock image.
-          </figcaption>
-        </figure>
+        <div className="motion-fade-up motion-delay-1">
+          <HeroGallery images={heroImages} />
+        </div>
       </div>
     </section>
   );

@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { ReservePanel } from "@/components/reserve/ReservePanel";
+import { ReserveCheckout } from "@/components/reserve/ReserveCheckout";
 import {
-  buildLandingPagePath,
-  getLandingPageFromSearchParams,
-  parseTrackingSearchParams,
+  buildEstimateHrefFromSearchParams,
   type SearchParamsRecord,
 } from "@/lib/analytics/utm";
 import { getReservationAvailability } from "@/lib/reservations/availability";
-import {
-  getReservationBattery,
-  type ReservationBatteryId,
-} from "@/lib/reservations/config";
+import { getReservationBattery } from "@/lib/reservations/config";
 
 export const metadata: Metadata = {
   title: "Reserve a Battery | Lumosyn",
@@ -27,21 +22,14 @@ type ReservePageProps = {
   searchParams?: Promise<SearchParamsRecord>;
 };
 
-function readBatteryParam(params: SearchParamsRecord): ReservationBatteryId {
-  const raw = params.battery;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-
-  return getReservationBattery(value)?.id ?? "24v";
-}
-
 const steps = [
   {
-    title: "Reserve",
-    body: "Tell us what you want to run. It takes about two minutes.",
+    title: "Take the 2-minute check",
+    body: "Tell us what you want to keep on, so we know the battery fits.",
   },
   {
-    title: "We talk on WhatsApp",
-    body: "Daniel messages you within 48 hours to check the battery fits your home.",
+    title: "Reserve with one tap",
+    body: "Your answers carry over. Daniel messages you on WhatsApp within 48 hours.",
   },
   {
     title: "Deposit when your build starts",
@@ -53,35 +41,41 @@ const steps = [
   },
 ];
 
+function buildReserveEstimateHref(params: SearchParamsRecord) {
+  const href = buildEstimateHrefFromSearchParams(params, "/reserve");
+  const [path, query = ""] = href.split("?");
+  const search = new URLSearchParams(query);
+
+  if (!search.get("source")) {
+    search.set("source", "reserve");
+  }
+
+  return `${path}?${search.toString()}`;
+}
+
 export default async function ReservePage({ searchParams }: ReservePageProps) {
   const safeSearchParams = searchParams ? await searchParams : {};
-  const trackingContext = parseTrackingSearchParams(safeSearchParams);
-  const landingPage =
-    getLandingPageFromSearchParams(safeSearchParams) ??
-    buildLandingPagePath("/reserve", safeSearchParams);
+  const rawBattery = safeSearchParams.battery;
+  const battery =
+    getReservationBattery(
+      Array.isArray(rawBattery) ? rawBattery[0] : rawBattery,
+    ) ?? getReservationBattery("24v");
   const availability = await getReservationAvailability();
+
+  if (!battery) {
+    throw new Error("The 24V battery is missing from the reservation config.");
+  }
 
   return (
     <>
       <SiteHeader />
       <main>
-        <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <div className="motion-fade-up max-w-3xl">
-            <p className="text-sm font-semibold text-accent">Reserve</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-normal text-foreground sm:text-5xl">
-              Reserve your Lumosyn battery.
-            </h1>
-            <p className="mt-5 text-base leading-7 text-muted sm:text-lg">
-              Built and tested in Jamaica. Nothing to pay today. We talk first
-              to make sure the battery fits your home.
-            </p>
-          </div>
-
-          <ReservePanel
-            initialBattery={readBatteryParam(safeSearchParams)}
+        <section className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <ReserveCheckout
+            battery={battery}
+            estimateHref={buildReserveEstimateHref(safeSearchParams)}
             slotsLeft={availability.slotsLeft}
             totalSlots={availability.totalSlots}
-            trackingContext={{ ...trackingContext, landing_page: landingPage }}
           />
 
           <section aria-labelledby="how-it-works" className="mt-14">

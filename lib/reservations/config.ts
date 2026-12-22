@@ -108,12 +108,12 @@ export const RESERVATION_PARISHES = [
   "St. Thomas",
 ] as const;
 
+// These two lists are shared with the estimator (EstimateFlow) so answers
+// carry straight into a reservation without being asked again.
 export const RESERVATION_BACKUP_OPTIONS = [
-  "A few hours",
-  "1 night",
-  "2 nights",
-  "3 nights or more",
-  "Not sure",
+  "2-4 hours",
+  "5-8 hours",
+  "Overnight",
 ] as const;
 
 export const RESERVATION_INVERTER_OPTIONS = [
@@ -125,8 +125,8 @@ export const RESERVATION_INVERTER_OPTIONS = [
 ] as const;
 
 export const RESERVATION_INSTALL_OPTIONS = [
-  "Yes, I want Lumosyn to install it",
-  "No, I have my own electrician or installer",
+  "Lumosyn installs it for me",
+  "My own electrician or installer",
   "Not sure yet",
 ] as const;
 
@@ -134,7 +134,7 @@ export const RESERVATION_TIMING_OPTIONS = [
   "As soon as possible",
   "Within 3 months",
   "Within 6 months",
-  "Just planning",
+  "Just exploring",
 ] as const;
 
 export const RESERVATION_LOADS_MAX_LENGTH = 300;

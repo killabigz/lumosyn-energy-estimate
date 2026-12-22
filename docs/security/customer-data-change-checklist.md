@@ -114,4 +114,7 @@ or lead data.
 - [x] Internal alert contains no name, phone, parish or free text.
 - [x] Explicit WhatsApp contact consent required on the form.
 - [x] No payment data collected. No new environment variables or secrets.
+- [x] Estimate-to-reserve handoff keeps the visitor's own answers in their browser's `sessionStorage` only (6-hour expiry, cleared after reserving). No PII in URLs; the server never reads it; the API still validates every field.
+- [x] Adds `assessments.parish` and `assessments.install_preference` (user-provided, internal only). The estimate route retries without them if the columns are missing, so saves keep working before the SQL is run.
+- [x] Save errors are logged with the database error code and message only, never customer fields.
 - [ ] Retention: decide how long to keep cancelled and waitlist rows before a privacy policy is published.

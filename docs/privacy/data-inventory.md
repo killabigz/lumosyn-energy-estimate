@@ -11,7 +11,7 @@ Primary user-provided data:
 - Name
 - WhatsApp number
 - Optional email
-- Estimate answers: goal, appliances, appliance quantities, custom appliance, runtime, budget, and timeline
+- Estimate answers: goal, appliances, appliance quantities, custom appliance, runtime, who should install it, parish, and timeline (budget is no longer asked; new rows store "I'm not sure yet")
 
 Primary derived or system-generated data:
 
@@ -77,6 +77,8 @@ The current `/api/estimate-submissions` route does not write the legacy `estimat
 | `other_appliance` | `assessments.other_appliance` | `Medical device` | Captures custom appliance text when `Other` is selected. | User-provided | Yes | Minimize and review carefully; may contain sensitive free text; delete on request. | User Content/Other Data; free text may need extra disclosure caution. |
 | `runtime` | `assessments.runtime` | `5-8 hours` | Captures desired backup duration. | User-provided | Yes | Keep while useful for recommendation/support. | User Content/Other Data. |
 | `budget` | `assessments.budget` | `JMD $250,000-500,000` | Captures planning budget band. | User-provided | Yes | Keep while useful for recommendation/support; review stale leads. | User Content/Other Data; financial preference, not payment data. |
+| `parish` | `assessments.parish` | `St. Catherine` | Parish for planning delivery and installation (Module 22). | User-provided | Yes | Keep while the lead is active; review stale leads. | Coarse location. |
+| `install_preference` | `assessments.install_preference` | `Lumosyn installs it for me` | Who the visitor wants to install the battery (Module 22). | User-provided | Yes | Keep while the lead is active. | User Content/Other Data. |
 | `timeline` | `assessments.timeline` | `Within 3 months` | Captures install timing. | User-provided | Yes | Keep while useful for support/follow-up; review stale leads. | User Content/Other Data. |
 | `journey_stage` | `assessments.journey_stage` | `Planning` | Derived stage from timeline. | Derived | Yes | Keep with assessment row. | Derived user profile/context. |
 | `recommendation_id` | `assessments.recommendation_id` | `module10-24v-home-essentials-backup-range` | Stable recommendation identifier. | Derived | Yes | Keep with assessment row. | App functionality result. |
@@ -107,6 +109,8 @@ User-provided: name, WhatsApp number, parish, what they want to keep on during a
 Derived or system-generated: normalized phone, linked `customer_id`, battery (`12v`/`24v`/`48v`), kind (`reservation` or `waitlist`), status (`new`, `contacted`, `confirmed`, `deposit_paid`, `delivered`, `cancelled`), internal note, timestamps, and campaign attribution (source, UTM values, landing page, referrer).
 
 Not collected: payment details. Deposits are arranged after a WhatsApp call, outside the site.
+
+Carried over from the estimate: the reserve form reuses the visitor's estimate answers from their own browser's `sessionStorage` (key `lumosyn:reserve-handoff:v1`, expires after 6 hours, cleared after reserving). It is not sent anywhere until the visitor presses reserve.
 
 Access: server-side only. RLS is on with no policies, and `anon`/`authenticated` access is revoked. Protected HQ reads the latest rows. The public page reads only a count of confirmed slots.
 

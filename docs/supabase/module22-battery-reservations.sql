@@ -73,3 +73,18 @@ alter table public.reservations enable row level security;
 
 revoke all on table public.reservations from anon;
 revoke all on table public.reservations from authenticated;
+
+-- Estimator answers added in Module 22 (budget question removed from the form;
+-- budget is now always saved as "I'm not sure yet").
+alter table public.assessments
+add column if not exists parish text;
+
+alter table public.assessments
+add column if not exists install_preference text;
+
+comment on column public.assessments.parish is
+  'Module 22: parish chosen in the estimate contact step. Internal only.';
+
+comment on column public.assessments.install_preference is
+  'Module 22: who the visitor wants to install the battery. Internal only.';
+

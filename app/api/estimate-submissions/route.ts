@@ -4,6 +4,10 @@ import { buildNewLeadAlert } from "@/lib/alerts/leadAlert";
 import { parseTrackingPayload, type TrackingContext } from "@/lib/analytics/utm";
 import { normalizePhoneDigits } from "@/lib/customerIdentity/phone";
 import { mapTimelineToJourneyStage } from "@/lib/recommendation";
+import {
+  RESERVATION_INSTALL_OPTIONS,
+  RESERVATION_PARISHES,
+} from "@/lib/reservations/config";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { sendWelcomeMessage } from "@/lib/whatsapp/sendWelcomeMessage";
 
@@ -36,6 +40,8 @@ type EstimateSubmissionPayload = {
   other_appliance: string | null;
   runtime: string;
   timeline: string;
+  install_preference: string | null;
+  parish: string | null;
   journey_stage: string;
   recommendation_id: string;
   recommendation_title: string;
@@ -80,6 +86,35 @@ function getOptionalText(body: Record<string, unknown>, key: string) {
   const value = body[key];
 
   return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function getOptionalOption(
+  body: Record<string, unknown>,
+  key: string,
+  options: readonly string[],
+) {
+  const value = body[key];
+
+  return typeof value === "string" && options.includes(value) ? value : null;
+}
+
+// Module 22 columns. If the SQL has not been run yet, the insert is retried
+// without them so estimates keep saving.
+function isMissingColumnError(error: { code?: string } | null) {
+  return error?.code === "PGRST204" || error?.code === "42703";
+}
+
+function logSaveError(label: string, error: unknown) {
+  const details =
+    typeof error === "object" && error !== null
+      ? {
+          code: (error as { code?: unknown }).code,
+          message: (error as { message?: unknown }).message,
+        }
+      : { message: String(error) };
+
+  // Code and message only: never customer details.
+  console.error(`[estimate-submissions] ${label}`, details);
 }
 
 function getRequiredAppliances(body: Record<string, unknown>) {
@@ -227,6 +262,12 @@ function parseSubmissionPayload(
     other_appliance: otherAppliance,
     runtime,
     timeline,
+    install_preference: getOptionalOption(
+      body,
+      "installPreference",
+      RESERVATION_INSTALL_OPTIONS,
+    ),
+    parish: getOptionalOption(body, "parish", RESERVATION_PARISHES),
     journey_stage: mapTimelineToJourneyStage(timeline),
     recommendation_id: recommendationId,
     recommendation_title: recommendationTitle,
@@ -383,36 +424,44 @@ async function createAssessment(
     throw updateError;
   }
 
-  const { data, error } = await supabase
+  const baseRow = {
+    appliances: payload.appliances,
+    appliance_quantities: payload.appliance_quantities,
+    battery_label: payload.battery_label,
+    budget: payload.budget,
+    customer_id: customerId,
+    goal: payload.goal,
+    inverter_label: payload.inverter_label,
+    is_latest: true,
+    journey_stage: payload.journey_stage,
+    other_appliance: payload.other_appliance,
+    recommendation_id: payload.recommendation_id,
+    recommendation_title: payload.recommendation_title,
+    referrer: payload.referrer,
+    runtime: payload.runtime,
+    solar_panel_label: payload.solar_panel_label,
+    source: payload.source,
+    system_size_label: payload.system_size_label,
+    timeline: payload.timeline,
+    utm_campaign: payload.utm_campaign,
+    utm_content: payload.utm_content,
+    utm_medium: payload.utm_medium,
+    utm_source: payload.utm_source,
+    utm_term: payload.utm_term,
+    landing_page: payload.landing_page,
+  };
+  const firstAttempt = await supabase
     .from("assessments")
     .insert({
-      appliances: payload.appliances,
-      appliance_quantities: payload.appliance_quantities,
-      battery_label: payload.battery_label,
-      budget: payload.budget,
-      customer_id: customerId,
-      goal: payload.goal,
-      inverter_label: payload.inverter_label,
-      is_latest: true,
-      journey_stage: payload.journey_stage,
-      other_appliance: payload.other_appliance,
-      recommendation_id: payload.recommendation_id,
-      recommendation_title: payload.recommendation_title,
-      referrer: payload.referrer,
-      runtime: payload.runtime,
-      solar_panel_label: payload.solar_panel_label,
-      source: payload.source,
-      system_size_label: payload.system_size_label,
-      timeline: payload.timeline,
-      utm_campaign: payload.utm_campaign,
-      utm_content: payload.utm_content,
-      utm_medium: payload.utm_medium,
-      utm_source: payload.utm_source,
-      utm_term: payload.utm_term,
-      landing_page: payload.landing_page,
+      ...baseRow,
+      install_preference: payload.install_preference,
+      parish: payload.parish,
     })
     .select("id")
     .single();
+  const { data, error } = isMissingColumnError(firstAttempt.error)
+    ? await supabase.from("assessments").insert(baseRow).select("id").single()
+    : firstAttempt;
 
   if (error || !data?.id) {
     throw error ?? new Error("Assessment was not created.");
@@ -458,7 +507,9 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
     });
-  } catch {
+  } catch (error) {
+    logSaveError("save failed", error);
+
     return jsonFailure(500);
   }
 }

@@ -201,8 +201,8 @@ export function RecommendationResult({
           </h3>
           <p className="text-sm leading-6 text-muted">
             {reserveIsOpen
-              ? "Reserve a build slot. Nothing to pay today. We talk on WhatsApp first."
-              : "Join the list and we'll message you on WhatsApp when it's ready."}
+              ? "Your answers carry over, so it's one tap. Nothing to pay today. We talk on WhatsApp first."
+              : "Your answers carry over. Join the list and we'll message you on WhatsApp when it's ready."}
           </p>
         </div>
         <ButtonLink className="min-h-11 gap-2 px-4 py-2.5 text-sm" href={reserveHref}>

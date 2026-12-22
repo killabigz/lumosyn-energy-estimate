@@ -90,7 +90,7 @@ function journeyStageForTiming(neededBy: string) {
     return "Ready";
   }
 
-  if (neededBy === "Just planning") {
+  if (neededBy === "Just exploring") {
     return "Exploring";
   }
 
@@ -299,7 +299,13 @@ export async function POST(request: Request) {
     ).catch(() => undefined);
 
     return NextResponse.json({ ok: true, kind });
-  } catch {
+  } catch (error) {
+    // Code and message only: never customer details.
+    console.error("[reservations] save failed", {
+      code: (error as { code?: unknown } | null)?.code,
+      message: (error as { message?: unknown } | null)?.message,
+    });
+
     return jsonFailure(500);
   }
 }

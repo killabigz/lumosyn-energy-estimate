@@ -13,6 +13,13 @@ import {
   type TrackingContext,
 } from "@/lib/analytics/utm";
 import { getRecommendation, type Recommendation } from "@/lib/recommendation";
+import {
+  RESERVATION_BACKUP_OPTIONS,
+  RESERVATION_INSTALL_OPTIONS,
+  RESERVATION_PARISHES,
+  RESERVATION_TIMING_OPTIONS,
+} from "@/lib/reservations/config";
+import { saveReserveHandoff } from "@/lib/reservations/handoff";
 
 const goals = [
   "Keep my home running during blackouts",
@@ -21,15 +28,12 @@ const goals = [
   "I'm not sure yet",
 ];
 
-const budgets = [
-  "Under JMD $250,000",
-  "JMD $250,000-500,000",
-  "JMD $500,000-1,000,000",
-  "Over JMD $1,000,000",
-  "I'm not sure yet",
-];
+// Module 22: the budget question was removed. The engine and database still
+// expect a budget, so every estimate sends the existing "not sure" answer.
+const DEFAULT_BUDGET = "I'm not sure yet";
 
-const runtimes = ["2-4 hours", "5-8 hours", "Overnight"];
+const runtimes = RESERVATION_BACKUP_OPTIONS;
+const installOptions = RESERVATION_INSTALL_OPTIONS;
 
 const appliances = [
   "Lights",
@@ -46,22 +50,17 @@ const appliances = [
 const applianceQuantityMinimum = 1;
 const applianceQuantityMaximum = 10;
 
-const timelines = [
-  "As soon as possible",
-  "Within 3 months",
-  "Within 6 months",
-  "Just exploring",
-];
+const timelines = RESERVATION_TIMING_OPTIONS;
 
 const totalQuestions = 6;
 
-type FieldName = "name" | "whatsapp" | "email";
+type FieldName = "name" | "whatsapp" | "email" | "parish";
 
 type ApplianceQuantities = Record<string, number>;
 
 type EstimateState = {
   goal: string;
-  budget: string;
+  installPreference: string;
   appliances: string[];
   applianceQuantities: ApplianceQuantities;
   runtime: string;
@@ -69,6 +68,7 @@ type EstimateState = {
   name: string;
   whatsapp: string;
   email: string;
+  parish: string;
 };
 
 type EstimateSubmissionRequest = {
@@ -82,6 +82,8 @@ type EstimateSubmissionRequest = {
   otherAppliance: string;
   runtime: string;
   timeline: string;
+  installPreference: string;
+  parish: string;
   recommendationId: string;
   recommendationTitle: string;
   systemSizeLabel: string;
@@ -103,7 +105,7 @@ const defaultTrackingContext: TrackingContext = {
 
 const initialEstimate: EstimateState = {
   goal: "",
-  budget: "",
+  installPreference: "",
   appliances: [],
   applianceQuantities: {},
   runtime: "",
@@ -111,6 +113,7 @@ const initialEstimate: EstimateState = {
   name: "",
   whatsapp: "",
   email: "",
+  parish: "",
 };
 
 function normalizeJamaicanDigits(value: string) {
@@ -171,6 +174,20 @@ function buildSelectedApplianceQuantities(estimate: EstimateState) {
     },
     {},
   );
+}
+
+function buildLoadsSummary(estimate: EstimateState, otherAppliance: string) {
+  return estimate.appliances
+    .map((appliance) => {
+      const label =
+        appliance === "Other" && otherAppliance ? otherAppliance : appliance;
+      const quantity =
+        estimate.applianceQuantities[appliance] ?? applianceQuantityMinimum;
+
+      return quantity > 1 ? `${label} x${quantity}` : label;
+    })
+    .join(", ")
+    .slice(0, 300);
 }
 
 function removeTrackingParamsFromUrl() {
@@ -344,7 +361,7 @@ export function EstimateFlow({
     }
 
     if (activeQuestion === 4) {
-      return Boolean(estimate.budget);
+      return Boolean(estimate.installPreference);
     }
 
     if (activeQuestion === 5) {
@@ -352,7 +369,9 @@ export function EstimateFlow({
     }
 
     return Boolean(
-      estimate.name.trim() && isValidJamaicanNumber(estimate.whatsapp),
+      estimate.name.trim() &&
+        isValidJamaicanNumber(estimate.whatsapp) &&
+        estimate.parish,
     );
   }, [activeQuestion, estimate]);
 
@@ -414,12 +433,14 @@ export function EstimateFlow({
       whatsapp: estimate.whatsapp,
       email: estimate.email.trim(),
       goal: estimate.goal,
-      budget: estimate.budget,
+      budget: DEFAULT_BUDGET,
       appliances: estimate.appliances,
       appliance_quantities: buildSelectedApplianceQuantities(estimate),
       otherAppliance: isOtherApplianceSelected ? otherAppliance.trim() : "",
       runtime: estimate.runtime,
       timeline: estimate.timeline,
+      installPreference: estimate.installPreference,
+      parish: estimate.parish,
       recommendationId: nextRecommendation.recommendationId,
       recommendationTitle: nextRecommendation.recommendationTitle,
       systemSizeLabel: nextRecommendation.systemSizeLabel,
@@ -541,7 +562,7 @@ export function EstimateFlow({
   }
 
   function chooseSingle(
-    field: "goal" | "budget" | "runtime" | "timeline",
+    field: "goal" | "installPreference" | "runtime" | "timeline",
     value: string,
   ) {
     setEstimate((current) => ({
@@ -572,7 +593,7 @@ export function EstimateFlow({
       const applianceQuantities = buildSelectedApplianceQuantities(estimate);
       const nextRecommendation = getRecommendation({
         goal: estimate.goal,
-        budget: estimate.budget,
+        budget: DEFAULT_BUDGET,
         appliances: estimate.appliances,
         applianceQuantities,
         runtime: estimate.runtime,
@@ -582,6 +603,20 @@ export function EstimateFlow({
       setRecommendation(nextRecommendation);
       setSaveStatus("idle");
       saveEstimateSubmission(nextRecommendation);
+      saveReserveHandoff({
+        backupNeeded: estimate.runtime,
+        installPreference: estimate.installPreference,
+        loads: buildLoadsSummary(
+          estimate,
+          isOtherApplianceSelected ? otherAppliance.trim() : "",
+        ),
+        name: estimate.name.trim(),
+        neededBy: estimate.timeline,
+        parish: estimate.parish,
+        recommendationTitle: nextRecommendation.recommendationTitle,
+        tracking: trackingContextRef.current,
+        whatsapp: estimate.whatsapp,
+      });
       return;
     }
 
@@ -741,18 +776,26 @@ export function EstimateFlow({
                     ref={headingRef}
                     tabIndex={-1}
                   >
-                    What&apos;s your estimated budget?
+                    Who should install it?
                   </h1>
                   <div className="grid gap-3">
-                    {budgets.map((budget) => (
+                    {installOptions.map((option) => (
                       <ChoiceButton
-                        isSelected={estimate.budget === budget}
-                        key={budget}
-                        label={budget}
-                        onClick={() => chooseSingle("budget", budget)}
+                        isSelected={estimate.installPreference === option}
+                        key={option}
+                        label={option}
+                        onClick={() =>
+                          chooseSingle("installPreference", option)
+                        }
                       />
                     ))}
                   </div>
+                  {estimate.installPreference === installOptions[1] && (
+                    <p className="text-sm leading-6 text-secondary">
+                      No problem. We&apos;ll walk you and your installer
+                      through the connection.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -819,6 +862,27 @@ export function EstimateFlow({
                         type="tel"
                         value={formattedWhatsApp}
                       />
+                    </div>
+
+                    <div className="grid gap-2">
+                      <FieldLabel htmlFor="parish" isRequired>
+                        Which parish are you in?
+                      </FieldLabel>
+                      <select
+                        className="min-h-12 rounded-card border border-border bg-background px-4 py-3 text-base text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/40"
+                        id="parish"
+                        onChange={(event) =>
+                          updateField("parish", event.target.value)
+                        }
+                        value={estimate.parish}
+                      >
+                        <option value="">Choose your parish</option>
+                        {RESERVATION_PARISHES.map((parish) => (
+                          <option key={parish} value={parish}>
+                            {parish}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div className="grid gap-2">

@@ -18,7 +18,7 @@ Lumosyn is a Next.js App Router application that helps visitors in Jamaica answe
 | `/go/[source]` | `app/go/[source]/route.ts` | Clean campaign link redirector. Redirects to `/` with hidden UTM values for sources such as TikTok, Instagram, Facebook, WhatsApp, and direct. |
 | `/api/estimate-submissions` | `app/api/estimate-submissions/route.ts` | Server route that validates estimate payloads, writes Supabase customer and assessment rows, and skips or sends WhatsApp welcome messages based on the feature flag. |
 | `/api/whatsapp/webhook` | `app/api/whatsapp/webhook/route.ts` | Meta WhatsApp webhook. GET verifies the webhook token. POST records customer replies and opt-in/opt-out status. |
-| `/reserve` | `app/reserve/page.tsx` | Module 22 reservation page. Shows the 24V battery (open) and 12V/48V (waitlist), the public slots-left count, and the reservation form. Accepts `?battery=24v|12v|48v` and the usual tracking params. |
+| `/reserve` | `app/reserve/page.tsx` | Module 22 reservation page. Shows one battery as the hero (`?battery=24v|12v|48v`, default 24V) with the public slots-left count. With answers from the estimate it shows them as a summary and asks only delivery window, existing inverter and consent; without answers it sends the visitor to the 2-minute estimate first. |
 | `/api/reservations` | `app/api/reservations/route.ts` | Module 22 write-only route. Validates the reservation form, links or creates the customer by phone, inserts a `reservations` row as `reservation` or `waitlist`, and sends a privacy-safe internal alert. Never returns customer data. |
 
 ## Components
@@ -28,7 +28,7 @@ Lumosyn is a Next.js App Router application that helps visitors in Jamaica answe
 | Layout | `components/layout/SiteHeader.tsx`, `SiteFooter.tsx`, `LandingHero.tsx`, `AboutSection.tsx`, `WhyLumosyn.tsx` | Shared marketing and navigation UI. `LandingHero` owns the homepage CTA that carries tracking into `/estimate`. |
 | Estimate flow | `components/estimate/EstimateFlow.tsx`, `RecommendationResult.tsx` | Client-side questionnaire, recommendation display, save status, and post-recommendation actions. |
 | UI primitives | `components/ui/PrimaryButton.tsx`, `EstimateProgress.tsx`, `LumosynLogo.tsx` | Reusable button/link styling, progress bar, and logo image wrapper. |
-| Reservations | `components/reserve/ReservePanel.tsx`, `lib/reservations/config.ts`, `lib/reservations/availability.ts` | Module 22 battery cards, reservation/waitlist form, editable product and slot config, and the server-only slots-left count. |
+| Reservations | `components/reserve/ReserveCheckout.tsx`, `lib/reservations/config.ts`, `lib/reservations/handoff.ts`, `lib/reservations/availability.ts` | Module 22 single-battery hero and short reservation/waitlist form, editable product and slot config, the browser-only estimate-to-reserve handoff, and the server-only slots-left count. |
 | HQ reservations | `components/hq/HqReservations.tsx`, `lib/hq/getHqReservations.ts` | Module 22 read-only reservation list inside protected HQ. |
 
 ## Estimate Flow Files
@@ -128,7 +128,7 @@ The button opens `/estimate` with safe UTM/source values and a `landing_page` va
 
 ### Answers Move Through The Flow
 
-`EstimateFlow` keeps answers in local React state. The visitor answers goal, appliances, runtime, budget, timeline, name, WhatsApp number, and optional email. The flow validates each step before continuing. If `Other` is selected for appliances, the visitor must provide the custom appliance text.
+`EstimateFlow` keeps answers in local React state. The visitor answers goal, appliances, runtime, who should install it, timeline, name, WhatsApp number, parish, and optional email. (Module 22 removed the budget question; the payload always sends budget as "I'm not sure yet".) The flow validates each step before continuing. If `Other` is selected for appliances, the visitor must provide the custom appliance text.
 
 ### Recommendation Is Generated
 
@@ -154,7 +154,9 @@ The save route calls the Module 12B welcome sender after the customer and assess
 
 ### Visitor Reserves A Battery (Module 22)
 
-The recommendation result shows a "Reserve this battery" (24V) or "Join the list" (12V/48V) button linking to `/reserve?battery=...&source=estimate`. The header also links to `/reserve`. The page shows the open 24V battery with price and the slots-left count, and 12V/48V as coming soon.
+Reserving always starts with the estimate. The header's "Reserve a Battery" link and the reserve page's "Start the 2-minute check" button go to `/estimate?source=reserve`. When the estimate result shows, `EstimateFlow` saves the visitor's own answers (name, WhatsApp, parish, loads, runtime, timing, install choice, tracking) to `sessionStorage` through `lib/reservations/handoff.ts`. Nothing goes in the URL and the server never reads it; it expires after 6 hours or when the tab closes, and is cleared after a successful reservation.
+
+The result then links to `/reserve?battery=...&source=estimate`. The page shows only that battery as the hero, a summary of the carried-over answers with a "Change my answers" link, and asks only the delivery window (24V), existing inverter and consent.
 
 On submit, `/api/reservations` validates the form, decides `reservation` or `waitlist` (12V/48V are always waitlist; 24V becomes waitlist once confirmed slots reach `RESERVATION_TOTAL_SLOTS`), links an existing customer by phone or creates one, and inserts a `reservations` row with status `new`. No payment is taken on the site. Daniel calls the person on WhatsApp, then updates `status` in Supabase. Only `confirmed`, `deposit_paid` and `delivered` reduce the public slots-left count.
 

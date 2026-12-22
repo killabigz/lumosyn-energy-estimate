@@ -8,7 +8,8 @@ import { ButtonLink } from "@/components/ui/PrimaryButton";
 import { LumosynLogo } from "@/components/ui/LumosynLogo";
 
 const navItems = [
-  { href: "/reserve", label: "Reserve a Battery" },
+  // Reserving starts with the 2-minute check; the result links back to /reserve.
+  { href: "/estimate?source=reserve", label: "Reserve a Battery" },
   { href: "/about", label: "About Lumosyn" },
 ];
 

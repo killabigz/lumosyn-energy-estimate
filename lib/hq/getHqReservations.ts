@@ -13,6 +13,7 @@ export type HqReservationRow = {
   created_at: string;
   delivery_window: string | null;
   existing_inverter: string;
+  install_preference: string | null;
   id: string;
   kind: string;
   loads: string;
@@ -30,7 +31,7 @@ export async function getHqReservations(): Promise<HqReservationRow[]> {
   const { data, error } = await supabase
     .from("reservations")
     .select(
-      "id, created_at, battery, kind, delivery_window, name, whatsapp, parish, loads, backup_needed, existing_inverter, needed_by, status, source, utm_source",
+      "id, created_at, battery, kind, delivery_window, name, whatsapp, parish, loads, backup_needed, existing_inverter, install_preference, needed_by, status, source, utm_source",
     )
     .order("created_at", { ascending: false })
     .limit(LATEST_RESERVATIONS_LIMIT)

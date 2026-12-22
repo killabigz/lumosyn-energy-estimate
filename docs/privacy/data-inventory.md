@@ -102,7 +102,7 @@ The current `/api/estimate-submissions` route does not write the legacy `estimat
 
 Written by `/api/reservations` when someone reserves a battery or joins a waitlist on `/reserve`.
 
-User-provided: name, WhatsApp number, parish, what they want to keep on during an outage, how long they need backup, whether they already have an inverter, when they need it, preferred delivery window (24V only), and consent to be contacted on WhatsApp about the reservation.
+User-provided: name, WhatsApp number, parish, what they want to keep on during an outage, how long they need backup, whether they already have an inverter, whether they want Lumosyn to install it, when they need it, preferred delivery window (24V only), and consent to be contacted on WhatsApp about the reservation.
 
 Derived or system-generated: normalized phone, linked `customer_id`, battery (`12v`/`24v`/`48v`), kind (`reservation` or `waitlist`), status (`new`, `contacted`, `confirmed`, `deposit_paid`, `delivered`, `cancelled`), internal note, timestamps, and campaign attribution (source, UTM values, landing page, referrer).
 

@@ -27,6 +27,7 @@ create table if not exists public.reservations (
   loads text not null,
   backup_needed text not null,
   existing_inverter text not null,
+  install_preference text,
   needed_by text not null,
 
   -- Daniel updates this after the call:
@@ -46,6 +47,10 @@ create table if not exists public.reservations (
   landing_page text,
   referrer text
 );
+
+-- Safe to re-run: adds the install question if the table was created before it.
+alter table public.reservations
+add column if not exists install_preference text;
 
 comment on table public.reservations is
   'Module 22: battery reservation requests and waitlist signups. Internal only. Not a payment record.';

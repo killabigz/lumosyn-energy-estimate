@@ -7,6 +7,7 @@ import { getConfirmedSlotCount } from "@/lib/reservations/availability";
 import {
   RESERVATION_BACKUP_OPTIONS,
   RESERVATION_DELIVERY_WINDOWS,
+  RESERVATION_INSTALL_OPTIONS,
   RESERVATION_INVERTER_OPTIONS,
   RESERVATION_LOADS_MAX_LENGTH,
   RESERVATION_NAME_MAX_LENGTH,
@@ -31,6 +32,7 @@ type ReservationPayload = {
   backup_needed: string;
   delivery_window: string | null;
   existing_inverter: string;
+  install_preference: string;
   loads: string;
   name: string;
   needed_by: string;
@@ -112,6 +114,10 @@ function parseReservationPayload(body: unknown): ReservationPayload | undefined 
     RESERVATION_INVERTER_OPTIONS,
   );
   const neededBy = pickOption(body.neededBy, RESERVATION_TIMING_OPTIONS);
+  const installPreference = pickOption(
+    body.installPreference,
+    RESERVATION_INSTALL_OPTIONS,
+  );
   const deliveryWindow =
     pickOption(body.deliveryWindow, RESERVATION_DELIVERY_WINDOWS) ?? null;
   const batteryConfig = getReservationBattery(battery);
@@ -126,6 +132,7 @@ function parseReservationPayload(body: unknown): ReservationPayload | undefined 
     !loads ||
     !backupNeeded ||
     !existingInverter ||
+    !installPreference ||
     !neededBy
   ) {
     return undefined;
@@ -136,6 +143,7 @@ function parseReservationPayload(body: unknown): ReservationPayload | undefined 
     backup_needed: backupNeeded,
     delivery_window: batteryConfig.status === "open" ? deliveryWindow : null,
     existing_inverter: existingInverter,
+    install_preference: installPreference,
     loads,
     name,
     needed_by: neededBy,
@@ -259,6 +267,7 @@ export async function POST(request: Request) {
       customer_id: customerId,
       delivery_window: kind === "reservation" ? payload.delivery_window : null,
       existing_inverter: payload.existing_inverter,
+      install_preference: payload.install_preference,
       kind,
       landing_page: payload.landing_page,
       loads: payload.loads,

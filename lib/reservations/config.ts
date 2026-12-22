@@ -7,10 +7,19 @@ export type ReservationBatteryId = "24v" | "12v" | "48v";
 
 export type ReservationKind = "reservation" | "waitlist";
 
+export type ReservationBatteryImage = {
+  alt: string;
+  height: number;
+  src: string;
+  width: number;
+};
+
 export type ReservationBatteryConfig = {
   id: ReservationBatteryId;
   name: string;
   status: "open" | "coming_soon";
+  badge?: string;
+  images?: readonly ReservationBatteryImage[];
   summary: string;
   specs: readonly string[];
   priceLabel?: string;
@@ -32,8 +41,29 @@ export const RESERVATION_BATTERIES: readonly ReservationBatteryConfig[] = [
     id: "24v",
     name: "Lumosyn 24V Home Battery",
     status: "open",
+    badge: "Our standard",
+    images: [
+      {
+        alt: "Front of the Lumosyn 24V battery with its display window and Jamaican flag",
+        height: 587,
+        src: "/products/lumosyn-24v-front.jpg",
+        width: 1200,
+      },
+      {
+        alt: "Top of the Lumosyn 24V battery showing its terminals and BMS ports",
+        height: 586,
+        src: "/products/lumosyn-24v-terminals.jpg",
+        width: 1200,
+      },
+      {
+        alt: "The 200A breaker on the side of the Lumosyn 24V battery",
+        height: 1172,
+        src: "/products/lumosyn-24v-breaker.jpg",
+        width: 900,
+      },
+    ],
     summary:
-      "Built and tested in Jamaica to keep the essentials on when the power goes.",
+      "The battery we build and test ourselves, here in Jamaica. Made to keep the essentials on when the power goes.",
     specs: [
       "LiFePO4 lithium, 25.6V",
       "300Ah rated, about 7.7 kWh",
@@ -92,6 +122,12 @@ export const RESERVATION_INVERTER_OPTIONS = [
   "Yes, 24V",
   "Yes, 48V",
   "Yes, not sure of the voltage",
+] as const;
+
+export const RESERVATION_INSTALL_OPTIONS = [
+  "Yes, I want Lumosyn to install it",
+  "No, I have my own electrician or installer",
+  "Not sure yet",
 ] as const;
 
 export const RESERVATION_TIMING_OPTIONS = [

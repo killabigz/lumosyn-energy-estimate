@@ -112,6 +112,10 @@ export function HqReservations({
                 <Detail label="Wants to run" value={reservation.loads} />
                 <Detail label="Backup needed" value={reservation.backup_needed} />
                 <Detail label="Inverter now" value={reservation.existing_inverter} />
+                <Detail
+                  label="Installation"
+                  value={reservation.install_preference ?? "Not asked"}
+                />
                 <Detail label="Needs it" value={reservation.needed_by} />
                 <Detail
                   label="Delivery window"

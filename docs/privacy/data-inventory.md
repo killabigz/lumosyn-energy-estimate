@@ -30,6 +30,7 @@ Current live API writes:
 
 - `public.customers`
 - `public.assessments`
+- `public.reservations` (Module 22)
 
 Legacy SQL still documents:
 
@@ -96,6 +97,18 @@ The current `/api/estimate-submissions` route does not write the legacy `estimat
 | `utm_term` | `assessments.utm_term` | `solar_backup` | Optional campaign term. | System-generated from query params | Yes | Keep only while useful for campaign analysis. | Usage Data/Analytics; Developer Marketing if used for marketing decisions. |
 | `landing_page` | `assessments.landing_page` | `/?utm_source=tiktok&utm_medium=bio&utm_campaign=launch_v1` | Records the original safe landing path/query that led to the estimate. | System-generated from query params | Yes | Keep while useful for attribution/debugging; aggregate or prune later. | Usage Data/Analytics. |
 | `referrer` | `assessments.referrer` | `https://example.com/page` | Records browser referrer when available. | System-generated from browser `document.referrer` | Potentially yes | Minimize retention; may include external URLs. Consider shortening, hashing, or pruning in future. | Usage Data/Analytics; disclose if used. |
+
+## Reservations Table (Module 22)
+
+Written by `/api/reservations` when someone reserves a battery or joins a waitlist on `/reserve`.
+
+User-provided: name, WhatsApp number, parish, what they want to keep on during an outage, how long they need backup, whether they already have an inverter, when they need it, preferred delivery window (24V only), and consent to be contacted on WhatsApp about the reservation.
+
+Derived or system-generated: normalized phone, linked `customer_id`, battery (`12v`/`24v`/`48v`), kind (`reservation` or `waitlist`), status (`new`, `contacted`, `confirmed`, `deposit_paid`, `delivered`, `cancelled`), internal note, timestamps, and campaign attribution (source, UTM values, landing page, referrer).
+
+Not collected: payment details. Deposits are arranged after a WhatsApp call, outside the site.
+
+Access: server-side only. RLS is on with no policies, and `anon`/`authenticated` access is revoked. Protected HQ reads the latest rows. The public page reads only a count of confirmed slots.
 
 ## Legacy Estimate Submissions Table
 

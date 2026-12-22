@@ -1,6 +1,8 @@
 import { HqLatestLeads } from "@/components/hq/HqLatestLeads";
+import { HqReservations } from "@/components/hq/HqReservations";
 import { HqSummaryCards } from "@/components/hq/HqSummaryCards";
 import { getHqOverview } from "@/lib/hq/getHqOverview";
+import { getHqReservations } from "@/lib/hq/getHqReservations";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,11 @@ function HqUnavailable() {
 }
 
 export default async function HqPage() {
-  const overview = await getHqOverview().catch(() => null);
+  const [overview, reservations] = await Promise.all([
+    getHqOverview().catch(() => null),
+    // Kept separate so HQ still loads if the Module 22 table is not set up yet.
+    getHqReservations().catch(() => null),
+  ]);
 
   if (!overview) {
     return <HqUnavailable />;
@@ -48,6 +54,7 @@ export default async function HqPage() {
         </header>
 
         <HqSummaryCards summary={overview.summary} />
+        <HqReservations reservations={reservations} />
         <HqLatestLeads leads={overview.latestLeads} />
       </div>
     </main>

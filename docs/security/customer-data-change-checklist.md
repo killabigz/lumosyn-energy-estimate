@@ -101,3 +101,17 @@ or lead data.
 - [x] No public lead API added.
 - [x] No client-side customer/lead database read/write added.
 - [x] `lead_assessments` remains revoked from `anon` and `authenticated`.
+
+### Module 22: Battery Reservations
+
+- [x] Touches customer data: adds `public.reservations` with name, WhatsApp, normalized phone, parish, what they want to run, backup needed, existing inverter, timing, delivery window, status and campaign attribution.
+- [x] Links to an existing customer by normalized phone, or creates a customer. Existing customer rows are not edited.
+- [x] Stored in Supabase; written only by the server route `/api/reservations` with the service role.
+- [x] Read only by protected HQ server code (`lib/hq/getHqReservations.ts`). The public page reads only a count of confirmed slots.
+- [x] No public lead/reservation read API added. The route returns only `ok` and `kind`.
+- [x] No client-side Supabase customer/lead read or write added.
+- [x] RLS enabled with no policies; access revoked from `anon` and `authenticated`.
+- [x] Internal alert contains no name, phone, parish or free text.
+- [x] Explicit WhatsApp contact consent required on the form.
+- [x] No payment data collected. No new environment variables or secrets.
+- [ ] Retention: decide how long to keep cancelled and waitlist rows before a privacy policy is published.

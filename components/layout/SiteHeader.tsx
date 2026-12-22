@@ -7,7 +7,10 @@ import { useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/PrimaryButton";
 import { LumosynLogo } from "@/components/ui/LumosynLogo";
 
-const navItems = [{ href: "/about", label: "About Lumosyn" }];
+const navItems = [
+  { href: "/reserve", label: "Reserve a Battery" },
+  { href: "/about", label: "About Lumosyn" },
+];
 
 export function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
@@ -88,13 +91,16 @@ export function SiteHeader() {
           id="mobile-navigation"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-3">
-            <a
-              className="rounded-card px-3 py-3 text-base font-semibold text-foreground outline-none transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              href="/about"
-              onClick={closeMenu}
-            >
-              About Lumosyn
-            </a>
+            {navItems.map((item) => (
+              <a
+                className="rounded-card px-3 py-3 text-base font-semibold text-foreground outline-none transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                href={item.href}
+                key={item.href}
+                onClick={closeMenu}
+              >
+                {item.label}
+              </a>
+            ))}
             <a
               className="rounded-card px-3 py-3 text-base font-semibold text-foreground outline-none transition hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               href="/estimate"

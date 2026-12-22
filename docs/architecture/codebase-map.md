@@ -18,6 +18,8 @@ Lumosyn is a Next.js App Router application that helps visitors in Jamaica answe
 | `/go/[source]` | `app/go/[source]/route.ts` | Clean campaign link redirector. Redirects to `/` with hidden UTM values for sources such as TikTok, Instagram, Facebook, WhatsApp, and direct. |
 | `/api/estimate-submissions` | `app/api/estimate-submissions/route.ts` | Server route that validates estimate payloads, writes Supabase customer and assessment rows, and skips or sends WhatsApp welcome messages based on the feature flag. |
 | `/api/whatsapp/webhook` | `app/api/whatsapp/webhook/route.ts` | Meta WhatsApp webhook. GET verifies the webhook token. POST records customer replies and opt-in/opt-out status. |
+| `/reserve` | `app/reserve/page.tsx` | Module 22 reservation page. Shows the 24V battery (open) and 12V/48V (waitlist), the public slots-left count, and the reservation form. Accepts `?battery=24v|12v|48v` and the usual tracking params. |
+| `/api/reservations` | `app/api/reservations/route.ts` | Module 22 write-only route. Validates the reservation form, links or creates the customer by phone, inserts a `reservations` row as `reservation` or `waitlist`, and sends a privacy-safe internal alert. Never returns customer data. |
 
 ## Components
 
@@ -26,6 +28,8 @@ Lumosyn is a Next.js App Router application that helps visitors in Jamaica answe
 | Layout | `components/layout/SiteHeader.tsx`, `SiteFooter.tsx`, `LandingHero.tsx`, `AboutSection.tsx`, `WhyLumosyn.tsx` | Shared marketing and navigation UI. `LandingHero` owns the homepage CTA that carries tracking into `/estimate`. |
 | Estimate flow | `components/estimate/EstimateFlow.tsx`, `RecommendationResult.tsx` | Client-side questionnaire, recommendation display, save status, and post-recommendation actions. |
 | UI primitives | `components/ui/PrimaryButton.tsx`, `EstimateProgress.tsx`, `LumosynLogo.tsx` | Reusable button/link styling, progress bar, and logo image wrapper. |
+| Reservations | `components/reserve/ReservePanel.tsx`, `lib/reservations/config.ts`, `lib/reservations/availability.ts` | Module 22 battery cards, reservation/waitlist form, editable product and slot config, and the server-only slots-left count. |
+| HQ reservations | `components/hq/HqReservations.tsx`, `lib/hq/getHqReservations.ts` | Module 22 read-only reservation list inside protected HQ. |
 
 ## Estimate Flow Files
 
@@ -54,6 +58,7 @@ Lumosyn is a Next.js App Router application that helps visitors in Jamaica answe
 | `docs/supabase/module9-customers-assessments.sql` | Current main schema for `customers` and `assessments`; enables RLS. |
 | `docs/supabase/module11-traffic-analytics.sql` | Adds UTM, landing page, and referrer columns to `assessments`. |
 | `docs/supabase/module12-whatsapp-consent.sql` | Adds WhatsApp welcome/reply/opt-in fields to `customers`. |
+| `docs/supabase/module22-battery-reservations.sql` | Module 22 `reservations` table; RLS on, no public access. Must be run before deploying Module 22. |
 | `docs/supabase/schema.sql` | Legacy `estimate_submissions` table schema. The current API writes `customers` and `assessments`, not this legacy table. |
 
 ## WhatsApp Files
@@ -146,3 +151,11 @@ UTM/source/landing/referrer values are sanitized and included in the same API pa
 ### WhatsApp Welcome Gate
 
 The save route calls the Module 12B welcome sender after the customer and assessment rows save. The sender only sends when `WHATSAPP_ENABLED=true`, required WhatsApp config exists, the customer has an allowed consent/status value, and no customer-level welcome timestamp exists. Current safe production behavior remains `WHATSAPP_ENABLED=false`, so estimates still save while WhatsApp skips. The webhook can still record inbound replies if Meta sends them.
+
+### Visitor Reserves A Battery (Module 22)
+
+The recommendation result shows a "Reserve this battery" (24V) or "Join the list" (12V/48V) button linking to `/reserve?battery=...&source=estimate`. The header also links to `/reserve`. The page shows the open 24V battery with price and the slots-left count, and 12V/48V as coming soon.
+
+On submit, `/api/reservations` validates the form, decides `reservation` or `waitlist` (12V/48V are always waitlist; 24V becomes waitlist once confirmed slots reach `RESERVATION_TOTAL_SLOTS`), links an existing customer by phone or creates one, and inserts a `reservations` row with status `new`. No payment is taken on the site. Daniel calls the person on WhatsApp, then updates `status` in Supabase. Only `confirmed`, `deposit_paid` and `delivered` reduce the public slots-left count.
+
+Prices, specs, delivery windows and slot count live in `lib/reservations/config.ts`.

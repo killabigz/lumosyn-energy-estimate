@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/PrimaryButton";
 import type { Recommendation } from "@/lib/recommendation";
+import {
+  getBatteryIdForRecommendation,
+  getReservationBattery,
+} from "@/lib/reservations/config";
 
 export type EstimateSaveStatus = "idle" | "saving" | "saved" | "failed";
 
@@ -74,6 +78,11 @@ export function RecommendationResult({
   const whyText = mergedCautionNote
     ? `${recommendation.whyThisFits} ${mergedCautionNote}`
     : recommendation.whyThisFits;
+  const reserveBattery = getReservationBattery(
+    getBatteryIdForRecommendation(recommendation.recommendationId),
+  );
+  const reserveIsOpen = reserveBattery?.status === "open";
+  const reserveHref = `/reserve?battery=${reserveBattery?.id ?? "24v"}&source=estimate`;
   const starterCards: RecommendationCard[] = [
     {
       icon: Zap,
@@ -182,6 +191,25 @@ export function RecommendationResult({
           </ul>
         </section>
       )}
+
+      <section className="grid gap-3 rounded-card border border-accent/40 bg-accent-soft/40 p-4">
+        <div className="grid gap-1">
+          <h3 className="text-base font-semibold text-foreground">
+            {reserveIsOpen
+              ? "Want this battery?"
+              : "This battery is coming soon."}
+          </h3>
+          <p className="text-sm leading-6 text-muted">
+            {reserveIsOpen
+              ? "Reserve a build slot. Nothing to pay today. We talk on WhatsApp first."
+              : "Join the list and we'll message you on WhatsApp when it's ready."}
+          </p>
+        </div>
+        <ButtonLink className="min-h-11 gap-2 px-4 py-2.5 text-sm" href={reserveHref}>
+          {reserveIsOpen ? "Reserve this battery" : "Join the list"}
+          <ArrowRight aria-hidden="true" className="size-4" />
+        </ButtonLink>
+      </section>
 
       <div className="grid gap-1 border-t border-border pt-3">
         <p className="text-sm font-semibold leading-6 text-foreground">

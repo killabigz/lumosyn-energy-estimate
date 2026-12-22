@@ -37,7 +37,7 @@ function cleanSource(value: string) {
   return cleaned || "web_estimate";
 }
 
-function getSafeHqUrl() {
+export function getSafeHqUrl() {
   const hqUrl = getServerEnv("NEXT_PUBLIC_HQ_URL");
 
   if (!hqUrl) {

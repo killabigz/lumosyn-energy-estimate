@@ -67,6 +67,24 @@ export const RESERVATION_BATTERIES: readonly ReservationBatteryConfig[] = [
         src: "/products/lumosyn-24v-top.jpg",
         width: 1600,
       },
+      {
+        alt: "Front of the Lumosyn 24V battery with the Jamaican flag",
+        height: 1200,
+        src: "/products/lumosyn-24v-front-v2.jpg",
+        width: 1600,
+      },
+      {
+        alt: "The terminals and BMS ports on the Lumosyn 24V battery",
+        height: 1200,
+        src: "/products/lumosyn-24v-terminals-v2.jpg",
+        width: 1600,
+      },
+      {
+        alt: "Close-up of the 200A breaker on the Lumosyn 24V battery",
+        height: 1200,
+        src: "/products/lumosyn-24v-breaker-v2.jpg",
+        width: 1600,
+      },
     ],
     summary:
       "The battery we build and test ourselves, here in Jamaica. Made to keep the essentials on when the power goes.",

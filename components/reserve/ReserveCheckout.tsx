@@ -57,7 +57,7 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
 
   if (!active) {
     return (
-      <div className="grid aspect-[2/1] place-items-center rounded-card border border-border bg-background">
+      <div className="grid aspect-[4/3] place-items-center rounded-card border border-border bg-background">
         <BatteryCharging aria-hidden="true" className="size-16 text-accent" />
       </div>
     );
@@ -65,10 +65,10 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
 
   return (
     <div className="grid gap-3">
-      <div className="relative aspect-[2/1] overflow-hidden rounded-card border border-border bg-background">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-background">
         <Image
           alt={active.alt}
-          className="object-contain"
+          className="object-cover"
           fill
           priority={activeIndex === 0}
           sizes="(min-width: 1024px) 560px, 100vw"
@@ -79,7 +79,7 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
         </span>
       </div>
       {images.length > 1 && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-2 sm:gap-3">
           {images.map((image, index) => (
             <button
               aria-label={`Show photo ${index + 1}: ${image.alt}`}

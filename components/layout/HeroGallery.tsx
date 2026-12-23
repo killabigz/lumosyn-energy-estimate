@@ -52,13 +52,13 @@ export function HeroGallery({ images }: HeroGalleryProps) {
             <div
               aria-label={`Photo ${index + 1} of ${images.length}`}
               aria-roledescription="slide"
-              className="relative aspect-[2/1] w-full shrink-0 snap-center"
+              className="relative aspect-[4/3] w-full shrink-0 snap-center"
               key={image.src}
               role="group"
             >
               <Image
                 alt={image.alt}
-                className="object-contain"
+                className="object-cover"
                 fill
                 priority={index === 0}
                 sizes="(min-width: 1024px) 600px, 100vw"

@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { PhotoLightbox } from "@/components/ui/PhotoLightbox";
 import type { ReservationBatteryImage } from "@/lib/reservations/config";
 
 type HeroGalleryProps = {
@@ -14,6 +15,7 @@ type HeroGalleryProps = {
 export function HeroGallery({ images }: HeroGalleryProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   function scrollToIndex(index: number) {
     const track = trackRef.current;
@@ -49,22 +51,29 @@ export function HeroGallery({ images }: HeroGalleryProps) {
           tabIndex={0}
         >
           {images.map((image, index) => (
-            <div
-              aria-label={`Photo ${index + 1} of ${images.length}`}
-              aria-roledescription="slide"
-              className="relative aspect-[4/3] w-full shrink-0 snap-center"
+            <button
+              aria-label={`Photo ${index + 1} of ${images.length}: ${image.alt}. Tap to view full screen`}
+              className="relative aspect-[4/3] w-full shrink-0 cursor-zoom-in snap-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
               key={image.src}
-              role="group"
+              onClick={() => setLightboxIndex(index)}
+              type="button"
             >
               <Image
-                alt={image.alt}
+                alt=""
                 className="object-cover"
                 fill
                 priority={index === 0}
                 sizes="(min-width: 1024px) 600px, 100vw"
                 src={image.src}
               />
-            </div>
+              <span
+                aria-hidden="true"
+                className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-background/75 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur"
+              >
+                <Expand className="size-3.5" />
+                Tap to view
+              </span>
+            </button>
           ))}
         </div>
 
@@ -113,6 +122,14 @@ export function HeroGallery({ images }: HeroGalleryProps) {
             ))}
           </div>
         </div>
+      )}
+
+      {lightboxIndex !== null && (
+        <PhotoLightbox
+          images={images}
+          onClose={() => setLightboxIndex(null)}
+          startIndex={lightboxIndex}
+        />
       )}
     </div>
   );

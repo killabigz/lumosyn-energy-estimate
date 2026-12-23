@@ -7,9 +7,11 @@ import {
   BatteryCharging,
   CheckCircle2,
   Clock3,
+  Expand,
   PencilLine,
   XCircle,
 } from "lucide-react";
+import { PhotoLightbox } from "@/components/ui/PhotoLightbox";
 import { ButtonLink, PrimaryButton } from "@/components/ui/PrimaryButton";
 import {
   RESERVATION_DELIVERY_WINDOWS,
@@ -52,6 +54,7 @@ function formatWhatsApp(digits: string) {
 
 function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const images = battery.images ?? [];
   const active = images[activeIndex];
 
@@ -65,9 +68,14 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
 
   return (
     <div className="grid gap-3">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-card border border-border bg-background">
+      <button
+        aria-label={`${active.alt}. Tap to view all photos full screen`}
+        className="relative aspect-[4/3] cursor-zoom-in overflow-hidden rounded-card border border-border bg-background outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        onClick={() => setIsLightboxOpen(true)}
+        type="button"
+      >
         <Image
-          alt={active.alt}
+          alt=""
           className="object-cover"
           fill
           priority={activeIndex === 0}
@@ -77,7 +85,14 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
         <span className="absolute left-3 top-3 rounded-full bg-background/85 px-3 py-1 text-xs font-semibold text-foreground backdrop-blur">
           Our real battery, not a stock photo
         </span>
-      </div>
+        <span
+          aria-hidden="true"
+          className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-background/75 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur"
+        >
+          <Expand className="size-3.5" />
+          Tap to view
+        </span>
+      </button>
       {images.length > 1 && (
         <div className="grid grid-cols-4 gap-2 sm:gap-3">
           {images.map((image, index) => (
@@ -97,6 +112,14 @@ function BatteryGallery({ battery }: { battery: ReservationBatteryConfig }) {
             </button>
           ))}
         </div>
+      )}
+
+      {isLightboxOpen && (
+        <PhotoLightbox
+          images={images}
+          onClose={() => setIsLightboxOpen(false)}
+          startIndex={activeIndex}
+        />
       )}
     </div>
   );
